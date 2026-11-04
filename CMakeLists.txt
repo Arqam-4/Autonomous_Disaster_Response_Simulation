@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.13)
+project(RescueRobots CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+file(GLOB SOURCES CONFIGURE_DEPENDS src/*.cpp)
+add_executable(rescue ${SOURCES})
+target_include_directories(rescue PRIVATE src)
+
+if(MSVC)
+  target_compile_options(rescue PRIVATE /W4)
+  target_compile_definitions(rescue PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+  target_compile_options(rescue PRIVATE -Wall -Wextra)
+endif()

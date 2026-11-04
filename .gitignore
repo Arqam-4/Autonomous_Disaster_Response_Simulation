@@ -1,0 +1,7 @@
+out/
+build/
+cmake-build-*/
+.vs/
+.idea/
+output/
+*.exe
