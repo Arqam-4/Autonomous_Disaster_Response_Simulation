@@ -1,0 +1,118 @@
+
+#include "LocationData_I.h"
+#include <fstream>
+#include<string>
+using namespace std;
+
+int LocationData::getLocId() const { return locId; }
+string LocationData::getLocName() const { return locName; }
+string LocationData::getLocType() const { return locType; }
+
+void LocationData::setLocId(int id) { locId = id; }
+void LocationData::setLocName(string name) { locName = name; }
+void LocationData::setLocType(string type) { locType = type; }
+
+LocationData* LocationData::getArr() const { return arr; }
+int LocationData::getCount() const { return count; }
+
+bool LocationData::LOAD(string filePath) {
+
+	ifstream file(filePath);
+
+	if (!file.is_open()) {
+		cout << "Cannot open file: " << filePath << endl;
+		return 0;
+	}
+
+	string word;
+	int capacity = 0;
+	// sector found check
+	bool found = false;
+	bool capCheck = 0;
+
+	// read word by word till location sector
+	while (file >> word) {
+		// comment line, skip the rest of this line
+		if (word[0] == '#') {
+			getline(file, word);
+			continue;
+		}
+
+		if (word == "LOCATIONS") {
+			found = true;
+			file >> capacity;
+
+			if (capacity < 0) {
+				cout << "Invalid Location count by user" << endl;
+				return 0;
+			}
+
+			// alloc array
+			arr = new LocationData[capacity];
+
+			// loop inside Location Sector, runs only till capacity is reached
+			// ws skips whitespace only, so peek() below sees the first char of the next line
+			while (count < capacity && file >> ws) {
+
+				// comment line, skip the rest of this line
+				if (file.peek() == '#') {
+					getline(file, word);
+					continue;
+				}
+
+				int id = 0;
+				string name, type;
+				file >> id >> name >> type;
+
+				// bad read, stop here and report after the loop
+				if (file.fail()) break;
+
+				// check so that all 3 reads for a index are did correctly
+				int next = file.peek();
+				if (next != '\n') {
+					cout << "Corrupted data at location sector " << id << endl;
+				}
+
+				arr[count].setLocId(id);
+				arr[count].setLocName(name);
+				arr[count].setLocType(type);
+
+				count++;
+			}
+
+			// checked once, after all reads are done
+			if (file.fail()) {
+				cout << "Read failed while loading locations (bad value or CONNECTIONS came early)" << endl;
+				return 0;
+			}
+
+			// file ended before capacity was reached
+			if (capCheck) {
+				cout << "Invalid Location count by user" << endl;
+				return 0;
+			}
+
+			// skipping the comments for next sector check
+			while (file >> word) {
+				if (word[0] == '#') {
+					getline(file, word);
+					continue;
+				}
+				break;
+			}
+
+			if (word != "CONNECTIONS") {
+				cout << "Corrupted data at location sector, CONNECTIONS not found after capacity" << endl;
+				return 0;
+			}
+			break;
+		}
+	}
+
+	if (!found) {
+		cout << "LOCATIONS section not found" << endl;
+		return 0;
+	}
+
+	return 1;
+}
