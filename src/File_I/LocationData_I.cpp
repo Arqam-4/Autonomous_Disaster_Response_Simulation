@@ -67,6 +67,17 @@ bool LocationData::LOAD(string filePath) {
 				// bad read, stop here and report after the loop
 				if (file.fail()) break;
 
+				//seq check
+				if (id != count + 1) {
+					cout << "Location ids are not in order" << id << endl;
+					return 0;
+				}
+				// name check
+				if (type != "JUNCTION" && type != "BUILDING" && type != "HOSPITAL" && type != "DEPOT" && type != "CHARGING" && type != "COMMAND") {
+					cout << "Invalid location type at id " << id << ": " << type << endl;
+					return 0;
+				}
+
 				// check so that all 3 reads for a index are did correctly
 				int next = file.peek();
 				if (next != '\n') {
