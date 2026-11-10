@@ -15,6 +15,7 @@ int main() {
 	else
 	cout << "Terminanted" << endl;
 
+	InputData DATA("D:\\PROGRAMMING\\PROJECTS\\DS_PROJ\\Autonomous_Disaster_Response_Simulation\\data\\scenario_provided.txt");
 
 
 	return 0;

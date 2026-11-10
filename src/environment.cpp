@@ -1,5 +1,14 @@
+#include"File_I/InputData.h"
+
 #include<iostream>
 using namespace std;
+
+// TO DO
+// delete the dummy data classes
+// as a parameter take the DATA object and access the DSt by . on it
+// modify your functions parameters
+// try coding your .cpp in a folder and make a .h file for it
+// use AI for patterns, jo pta he kese ho ga us ko code krne se acha AI se krwa lo
 
 
 class location{

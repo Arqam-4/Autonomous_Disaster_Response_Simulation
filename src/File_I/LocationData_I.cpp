@@ -4,15 +4,15 @@
 #include<string>
 using namespace std;
 
-int LocationData::getLocId() const { return locId; }
-string LocationData::getLocName() const { return locName; }
-string LocationData::getLocType() const { return locType; }
+int LocationData::getLocId(int index) const { return arr[index].locId; }
+string LocationData::getLocName(int index) const { return arr[index].locName; }
+string LocationData::getLocType(int index) const { return arr[index].locType; }
 
-void LocationData::setLocId(int id) { locId = id; }
-void LocationData::setLocName(string name) { locName = name; }
-void LocationData::setLocType(string type) { locType = type; }
+void LocationData::setLocId(int index, int id) { arr[index].locId = id; }
+void LocationData::setLocName(int index, string name) { arr[index].locName = name; }
+void LocationData::setLocType(int index, string type) { arr[index].locType = type; }
 
-LocationData* LocationData::getArr() const { return arr; }
+LocationBlock* LocationData::getArr() const { return arr; }
 int LocationData::getCount() const { return count; }
 
 bool LocationData::LOAD(string filePath) {

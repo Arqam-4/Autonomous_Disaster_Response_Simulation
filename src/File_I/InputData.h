@@ -23,4 +23,13 @@ public:
 		check = LOC.LOAD(filePath);
 
 	}
+
+	ParameterData getPARAM() {
+		retrun PARAM;
+	}
+
+	LocationData getLOC() {
+		return LOC;
+	}
+
 };
