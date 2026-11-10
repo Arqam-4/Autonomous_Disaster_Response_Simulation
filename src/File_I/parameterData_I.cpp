@@ -1,5 +1,4 @@
 #include"parameterData_I.h"
-
 using namespace std;
 
 bool ParameterData::Load(string filePath) {

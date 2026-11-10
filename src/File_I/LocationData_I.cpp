@@ -48,7 +48,7 @@ bool LocationData::LOAD(string filePath) {
 			}
 
 			// alloc array
-			arr = new LocationData[capacity];
+			arr = new LocationBlock[capacity];
 
 			// loop inside Location Sector, runs only till capacity is reached
 			// ws skips whitespace only, so peek() below sees the first char of the next line
@@ -80,13 +80,14 @@ bool LocationData::LOAD(string filePath) {
 
 				// check so that all 3 reads for a index are did correctly
 				int next = file.peek();
-				if (next != '\n') {
+				if (next != '\n' && next != '\r') {
 					cout << "Corrupted data at location sector " << id << endl;
+					return 0;
 				}
 
-				arr[count].setLocId(id);
-				arr[count].setLocName(name);
-				arr[count].setLocType(type);
+				setLocId(count, id);
+				setLocName(count, name);
+				setLocType(count, type);
 
 				count++;
 			}
@@ -98,7 +99,7 @@ bool LocationData::LOAD(string filePath) {
 			}
 
 			// file ended before capacity was reached
-			if (capCheck) {
+			if (count < capacity) {
 				cout << "Invalid Location count by user" << endl;
 				return 0;
 			}
