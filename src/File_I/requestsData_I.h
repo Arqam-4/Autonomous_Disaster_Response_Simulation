@@ -52,4 +52,9 @@ public:
     RequestBlock*& getRequestData();
 
     int getRequestCount();
+
+    ~RequestData() {
+        delete[] arr;
+        arr = nullptr;
+    }
 };

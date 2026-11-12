@@ -55,4 +55,9 @@ public:
     RobotBlock*& getRobotData();
     
     int getRobotCount();
+
+    ~RobotData() {
+        delete[] arr;
+        arr = nullptr;
+    }
 };
