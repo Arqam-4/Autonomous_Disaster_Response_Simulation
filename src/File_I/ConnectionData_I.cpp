@@ -7,6 +7,14 @@ bool ConnectionData::getConnectionStatus(int index) {
 	return ConnectionStatus[index];
 }
 
+int ConnectionData::getConnectionCapacity() {
+	return connectionCapacity;
+}
+
+int ConnectionData::getGraphNodeCount() {
+	return graphNodeCount;
+}
+
 // after eac read use .fail() to verify if any read fails, if yes ret 0
 bool ConnectionData::Load(string filePath, LocationData& LOC) {
 

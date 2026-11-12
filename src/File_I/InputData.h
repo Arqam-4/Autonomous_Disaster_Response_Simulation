@@ -4,6 +4,8 @@
 #include"LocationData_I.h"
 #include"ConnectionData_I.h"
 #include"RobotData_I.h"
+#include"EventData_I.h"
+#include"requestsData_I.h"
 
 #include<iostream>
 
@@ -13,9 +15,13 @@ class InputData {
 	// Location
 	LocationData LOC;
 	// ConnectionGraph & Status
-	ConnectionData CONNECTIONS;
+	ConnectionData CONN;
 	// Robot Data arr
-	RobotData ROBOTS;
+	RobotData ROB;
+	// Events sorted array
+	EventData EV;
+	// Requests Array
+	RequestData REQ;
 
 public:
 
@@ -36,12 +42,21 @@ public:
 
 		// ready the Connections Graph and Status, LOC is being passed as it is used to verify that conncection data has valid locations.
 		if (check)
-			check = CONNECTIONS.Load(filePath, LOC);
+			check = CONN.Load(filePath, LOC);
 
 		// ready the ROBOT Arr
 		if (check)
-			check = ROBOTS.Load(filePath, LOC);
+			check = ROB.Load(filePath, LOC);
 
+		// ready the REQUESTS Arr
+		if (check)
+			check = REQ.Load(filePath, LOC);
+
+		// ready the ROBOT Arr
+		if (check)
+			check = EV.Load(filePath, LOC, CONN, ROB, REQ);
+
+		// LOADING DID
 	}
 
 
@@ -55,7 +70,19 @@ public:
 	}
 
 	ConnectionData& getCONNECTIONS() {
-		return CONNECTIONS;
+		return CONN;
+	}
+
+	EventData& getEVENTS() {
+		return EV;
+	}
+
+	RobotData& getROBOTS() {
+		return ROB;
+	}
+
+	RequestData& getREQUESTS() {
+		return REQ;
 	}
 
 };
