@@ -8,6 +8,7 @@
 
 using namespace std;
 
+//Class of map manager
 class MapManager {
 
 	ConnectionData& conn;
