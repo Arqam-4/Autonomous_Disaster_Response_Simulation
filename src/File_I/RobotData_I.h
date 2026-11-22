@@ -1,5 +1,7 @@
 #pragma once
 #include"LocationData_I.h"
+//for PathStack, each time the robo will have to go to a loc it will use the stack and then it will clean the stack
+#include"../DS/PathStack.h"
 #include <iostream>
 
 using namespace std;
@@ -15,14 +17,15 @@ private:
     int maxBattery;
     int initialBattery;
     int assignedRequest;
+    PathStack pathStack;
 
 public:
 
     // def const
-    RobotBlock() : id(), startLocation(-1), currentLocation(-1), capability(""), state(""), currentBattery(0), maxBattery(0), initialBattery(0), assignedRequest(-1) {}
+    RobotBlock() : id(0), startLocation(-1), currentLocation(-1), capability(""), state(""), currentBattery(0), maxBattery(0), initialBattery(0), assignedRequest(-1) {}
 
     // param const
-    RobotBlock(int id, int startLocation, string capability, int maxBattery, int initialBattery) : id(id), startLocation(startLocation), currentLocation(startLocation), capability(capability), state("AVAILABLE"), currentBattery(initialBattery), maxBattery(maxBattery), initialBattery(initialBattery), assignedRequest(-1) {}
+    RobotBlock(int id, int startLocation, string capability, int maxBattery, int initialBattery, int maxLoc) : id(id), startLocation(startLocation), currentLocation(startLocation), capability(capability), state("AVAILABLE"), currentBattery(initialBattery), maxBattery(maxBattery), initialBattery(initialBattery), assignedRequest(-1), pathStack(maxLoc) {}
 
     // getters
     int getId() const;

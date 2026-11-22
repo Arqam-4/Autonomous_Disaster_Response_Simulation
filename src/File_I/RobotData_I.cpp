@@ -204,7 +204,7 @@ bool RobotData::Load(string filePath, LocationData& LOC) {
 		}
 
 		// storing the robot at its id index
-		arr[tempId] = RobotBlock(tempId, tempStartLoc, tempCapability, tempMaxBattery, tempInitBattery);
+		arr[tempId] = RobotBlock(tempId, tempStartLoc, tempCapability, tempMaxBattery, tempInitBattery, LOC.getCount());
 
 	}
 	return 1;
