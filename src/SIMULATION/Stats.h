@@ -33,8 +33,6 @@ private:
 public:
     Stats(int robots, int requestTotal);
     ~Stats();
-    Stats(const Stats&) = delete;
-    Stats& operator=(const Stats&) = delete;
 
     void addAssignment(int robotId);
     void addReassignment();
