@@ -1,77 +1,86 @@
 #pragma once
 
-#include"ConnectionData_I.h"
-#include"LocationData_I.h"
+#include "MapTypes.h"
+#include "Graph.h"
+#include "LocationManager.h"
+#include "RoadManager.h"
+#include "StationManager.h"
+#include "PathFinder.h"
+#include "Reachability.h"
+#include "PathValidator.h"
 
-#include <iostream>
-#include <string>
+#include "LocationData_I.h"
+#include "ConnectionData_I.h"
 
-using namespace std;
-
-//Class of map manager
 class MapManager {
+private:
 
-	ConnectionData& conn;
-	LocationData& loc;
+	Graph graph;
+	LocationManager locations;
+	RoadManager roads;
+	StationManager stations;
+	PathFinder finder;
+	Reachability reach;
+	PathValidator validator;
 
-	int locationCount;
-	int connectionCount;
+	bool built;
 
-	int* head;
-	int* nextEntry;
-	int* entryTo;
-	int* entryConn;
-
-	int* edgeFrom;
-	int* edgeTo;
-	int* edgeCost;
-	bool* roadOpen;
-	bool* stationAvail;
-
-	void freeAll();
+	bool idsToIndexes(const int* ids, int length, int* indexes);
 
 public:
+	MapManager();
+	~MapManager();
 
-	MapManager(ConnectionData& c, LocationData& l);
+	bool buildFromInput(LocationData& locData, ConnectionData& connData);
 
-	bool Build(string filePath);
+	bool build(const Maplocation* locs, int nLoc, const MapConnectioninput* conns, int nConn);
 
-	bool isValidLocation(int locId) const;
-	bool isValidConnection(int connId) const;
+	void clear();
 
-	string getLocationName(int locId) const;
-	string getLocationType(int locId) const;
-	bool isChargingStation(int locId) const;
+	bool isBuilt();
 
-	int getRoadFrom(int connId) const;
-	int getRoadTo(int connId) const;
-	int getRoadCost(int connId) const;
-	bool isRoadOpen(int connId) const;
-	int roadExists(int a, int b) const;
+	int getLocationCount();
+	bool isValidLocation(int locId);
+	const char* getLocationName(int locId);
+	int getLocationType(int locId);
+	const char* getLocationTypeName(int locId);
+	bool isChargingStation(int locId);
+	int getLocationIndex(int locId);
+	int getLocationIdAt(int index);
 
-	int getNeighbours(int locId, int* out, int maxOut, bool onlyOpen) const;
+	int countTotalRoads();
+	int countOpenRoads();
+	int countBlockedRoads();
+	bool isValidConnection(int connId);
+	int getConnectionIdAt(int index);
+	int getRoadFrom(int connId);
+	int getRoadTo(int connId);
+	int getRoadCost(int connId);
+	bool isRoadOpen(int connId);
 
-	int getFirstEntry(int locId) const;
-	int getNextEntry(int entry) const;
-	int getEntryNeighbour(int entry) const;
-	int getEntryConnection(int entry) const;
+	int roadExists(int locA, int locB, bool onlyOpen = false);
 
-	bool isReachable(int src, int dst) const;
+	int getNeighbours(int locId, int* out, int maxSize, bool onlyOpen);
 
 	int blockRoad(int connId);
 	int unblockRoad(int connId);
 
+	bool isStationAvailable(int locId);
+
 	int stationDown(int locId);
 	int stationUp(int locId);
-	bool isStationAvailable(int locId) const;
 
-	int getLocationCount() const;
-	int getConnectionCount() const;
-	int countOpenRoads() const;
-	int countBlockedRoads() const;
+	bool isReachable(int srcId, int dstId);
 
-	void printMap() const;
-	void printConnection(int connId) const;
+	bool findShortestPath(int srcId, int dstId, int* pathOut, int maxSize,int& pathLength, int& totalCost);
 
-	~MapManager();
+	bool findAlternativePath(int currentId, int dstId, int* pathOut, int maxSize,int& pathLength, int& totalCost);
+
+	bool isPathValid(const int* pathIds, int length);
+
+	int computePathCost(const int* pathIds, int length);
+
+	bool findNearestAvailableCharger(int srcId, int& stationId, int& cost);
+
+	void printMap();
 };

@@ -1,388 +1,331 @@
-#include"MapManager_I.h"
-#include<fstream>
-#include<cstdlib>
+#include "MapManager.h"
+#include <iostream>
 
 using namespace std;
 
-// constructor
-MapManager::MapManager(ConnectionData& c, LocationData& l)
-	: conn(c), loc(l), locationCount(0), connectionCount(0),
-	head(nullptr), nextEntry(nullptr), entryTo(nullptr), entryConn(nullptr),
-	edgeFrom(nullptr), edgeTo(nullptr), edgeCost(nullptr),
-	roadOpen(nullptr), stationAvail(nullptr) {}
-
-// releases memory
-void MapManager::freeAll() {
-	delete[] head;
-	delete[] nextEntry;
-	delete[] entryTo;
-	delete[] entryConn;
-	delete[] edgeFrom;
-	delete[] edgeTo;
-	delete[] edgeCost;
-	delete[] roadOpen;
-	delete[] stationAvail;
-	head = nullptr;
-	nextEntry = nullptr;
-	entryTo = nullptr;
-	entryConn = nullptr;
-	edgeFrom = nullptr;
-	edgeTo = nullptr;
-	edgeCost = nullptr;
-	roadOpen = nullptr;
-	stationAvail = nullptr;
+static void copyText(char* dest, const string& text, int size) {
+	int i = 0;
+	while (i < size - 1 && i < (int)text.size()) {
+		dest[i] = text[i];
+		i++;
+	}
+	dest[i] = '\0';
 }
 
-// destructor
+MapManager::MapManager() {
+	built = false;
+}
+
 MapManager::~MapManager() {
-	freeAll();
+	clear();
 }
 
-// builds graph from file
-bool MapManager::Build(string filePath) {
+void MapManager::clear() {
+	finder.clear();
+	reach.clear();
+	stations.clear();
+	roads.clear();
+	locations.clear();
+	graph.clear();
+	built = false;
+}
 
-	if (head != nullptr) {
-		return 1;
+bool MapManager::isBuilt() {
+	return built;
+}
+
+bool MapManager::build(const Maplocation* locs, int nLoc,const MapConnectioninput* conns, int nConn) {
+	clear();
+
+	if (!locations.build(locs, nLoc)) {
+		clear();
+		return false;
 	}
 
-	locationCount = loc.getCount();
-	connectionCount = conn.getConnectionCapacity();
-
-	if (locationCount <= 0 || connectionCount <= 0) {
-		cout << "Map cannot be built, input not loaded" << endl;
-		return 0;
+	if (!graph.init(nLoc, nConn)) {
+		clear();
+		return false;
 	}
 
-	ifstream file(filePath);
-	if (!file.is_open()) {
-		cout << "Map cannot open file" << endl;
-		return 0;
+	if (!roads.build(&graph, &locations, conns, nConn)) {
+		clear();
+		return false;
 	}
 
-	string word;
-	bool found = 0;
-	while (file >> word) {
-		if (word[0] == '#') {
-			file.ignore(1000, '\n');
-			continue;
-		}
-		if (word == "CONNECTIONS") {
-			found = 1;
-			break;
-		}
+	if (!stations.build(&locations)) {
+		clear();
+		return false;
 	}
 
-	int fileCount = 0;
-	file >> fileCount;
-	if (!found || file.fail() || fileCount != connectionCount) {
-		cout << "Map found invalid connection section" << endl;
-		return 0;
+	if (!finder.init(&graph) || !reach.init(&graph)) {
+		clear();
+		return false;
+	}
+	validator.init(&graph);
+
+	built = true;
+	return true;
+}
+
+bool MapManager::buildFromInput(LocationData& locData, ConnectionData& connData) {
+
+	int nLoc = locData.getCount();
+	int nConn = connData.getConnectionCapacity();
+
+	if (nLoc <= 0 || nConn <= 0) {
+		cout << "map cannot be built" << endl;
+		return false;
 	}
 
-	head = new int[locationCount + 1];
-	nextEntry = new int[2 * connectionCount];
-	entryTo = new int[2 * connectionCount];
-	entryConn = new int[2 * connectionCount];
-	edgeFrom = new int[connectionCount + 1];
-	edgeTo = new int[connectionCount + 1];
-	edgeCost = new int[connectionCount + 1];
-	roadOpen = new bool[connectionCount + 1];
-	stationAvail = new bool[locationCount + 1];
-
-	for (int i = 0; i <= locationCount; i++) {
-		head[i] = -1;
-		stationAvail[i] = 1;
-	}
-	for (int i = 0; i <= connectionCount; i++) {
-		edgeFrom[i] = 0;
-		edgeTo[i] = 0;
-		edgeCost[i] = 0;
-		roadOpen[i] = 0;
+	Maplocation* locs = new Maplocation[nLoc];
+	for (int i = 0; i < nLoc; i++) {
+		locs[i].id = locData.getLocId(i);
+		copyText(locs[i].name, locData.getLocName(i), namelen);
+		copyText(locs[i].type, locData.getLocType(i), typelen);
 	}
 
-	int entry = 0;
-
-	for (int i = 0; i < connectionCount; i++) {
-
-		string idStr;
-		file >> idStr;
-		while (!file.fail() && idStr[0] == '#') {
-			file.ignore(1000, '\n');
-			file >> idStr;
-		}
-
-		int a = 0;
-		int b = 0;
-		int cost = 0;
-		string status;
-		file >> a >> b >> cost >> status;
-
-		int id = atoi(idStr.c_str());
-
-		if (file.fail() || id < 1 || id > connectionCount || edgeFrom[id] != 0
-			|| !isValidLocation(a) || !isValidLocation(b) || cost <= 0
-			|| (status != "OPEN" && status != "BLOCKED")) {
-			cout << "Map found invalid connection record" << endl;
-			freeAll();
-			return 0;
-		}
-
-		edgeFrom[id] = a;
-		edgeTo[id] = b;
-		edgeCost[id] = cost;
-		roadOpen[id] = (status == "OPEN");
-
-		entryTo[entry] = b;
-		entryConn[entry] = id;
-		nextEntry[entry] = head[a];
-		head[a] = entry;
-		entry++;
-
-		entryTo[entry] = a;
-		entryConn[entry] = id;
-		nextEntry[entry] = head[b];
-		head[b] = entry;
-		entry++;
+	MapConnectioninput* conns = new MapConnectioninput[nConn];
+	bool* alreadyTaken = new bool[nConn + 1];
+	for (int i = 0; i <= nConn; i++) {
+		alreadyTaken[i] = false;
 	}
 
-	return 1;
-}
-
-// checks location id
-bool MapManager::isValidLocation(int locId) const {
-	return (locId >= 1 && locId <= locationCount);
-}
-
-// checks connection id
-bool MapManager::isValidConnection(int connId) const {
-	return (connId >= 1 && connId <= connectionCount);
-}
-
-// returns location name
-string MapManager::getLocationName(int locId) const {
-	if (!isValidLocation(locId)) return "";
-	return loc.getLocName(locId - 1);
-}
-
-// returns location type
-string MapManager::getLocationType(int locId) const {
-	if (!isValidLocation(locId)) return "";
-	return loc.getLocType(locId - 1);
-}
-
-// checks charging type
-bool MapManager::isChargingStation(int locId) const {
-	if (!isValidLocation(locId)) return 0;
-	return loc.getLocType(locId - 1) == "CHARGING";
-}
-
-// returns road start
-int MapManager::getRoadFrom(int connId) const {
-	if (!isValidConnection(connId) || head == nullptr) return -1;
-	return edgeFrom[connId];
-}
-
-// returns road end
-int MapManager::getRoadTo(int connId) const {
-	if (!isValidConnection(connId) || head == nullptr) return -1;
-	return edgeTo[connId];
-}
-
-// returns road cost
-int MapManager::getRoadCost(int connId) const {
-	if (!isValidConnection(connId) || head == nullptr) return -1;
-	return edgeCost[connId];
-}
-
-// checks road status
-bool MapManager::isRoadOpen(int connId) const {
-	if (!isValidConnection(connId) || head == nullptr) return 0;
-	return roadOpen[connId];
-}
-
-// finds connecting road
-int MapManager::roadExists(int a, int b) const {
-	if (!isValidLocation(a) || !isValidLocation(b) || head == nullptr) return 0;
-
-	for (int e = head[a]; e != -1; e = nextEntry[e]) {
-		if (entryTo[e] == b) {
-			return entryConn[e];
-		}
-	}
-	return 0;
-}
-
-// lists neighbours
-int MapManager::getNeighbours(int locId, int* out, int maxOut, bool onlyOpen) const {
-	if (!isValidLocation(locId) || out == nullptr || head == nullptr) return 0;
-
-	int written = 0;
-	for (int e = head[locId]; e != -1 && written < maxOut; e = nextEntry[e]) {
-		if (!onlyOpen || roadOpen[entryConn[e]]) {
-			out[written] = entryTo[e];
-			written++;
-		}
-	}
-	return written;
-}
-
-// first list entry
-int MapManager::getFirstEntry(int locId) const {
-	if (!isValidLocation(locId) || head == nullptr) return -1;
-	return head[locId];
-}
-
-// next list entry
-int MapManager::getNextEntry(int entry) const {
-	if (entry < 0 || head == nullptr) return -1;
-	return nextEntry[entry];
-}
-
-// entry neighbour id
-int MapManager::getEntryNeighbour(int entry) const {
-	if (entry < 0 || head == nullptr) return -1;
-	return entryTo[entry];
-}
-
-// entry connection id
-int MapManager::getEntryConnection(int entry) const {
-	if (entry < 0 || head == nullptr) return -1;
-	return entryConn[entry];
-}
-
-// breadth first reachability
-bool MapManager::isReachable(int src, int dst) const {
-	if (!isValidLocation(src) || !isValidLocation(dst) || head == nullptr) return 0;
-	if (src == dst) return 1;
-
-	bool* visited = new bool[locationCount + 1];
-	int* queue = new int[locationCount + 1];
-
-	for (int i = 0; i <= locationCount; i++) {
-		visited[i] = 0;
-	}
-
-	int front = 0;
-	int back = 0;
-	bool found = 0;
-
-	queue[back++] = src;
-	visited[src] = 1;
-
-	while (front < back && !found) {
-		int u = queue[front++];
-
-		for (int e = head[u]; e != -1; e = nextEntry[e]) {
-			int v = entryTo[e];
-			if (roadOpen[entryConn[e]] && !visited[v]) {
-				if (v == dst) {
-					found = 1;
-					break;
-				}
-				visited[v] = 1;
-				queue[back++] = v;
+	int roadsFound = 0;
+	for (int loc = 1; loc <= nLoc; loc++) {
+		const ConnectionBlock* b = connData.getList(loc).getHead();
+		while (b != nullptr) {
+			int connId = b->getConnectionId();
+			if (connId >= 1 && connId <= nConn && !alreadyTaken[connId]) {
+				alreadyTaken[connId] = true;
+				conns[connId - 1].id = connId;
+				conns[connId - 1].a = loc;
+				conns[connId - 1].b = b->getNeighbourId();
+				conns[connId - 1].cost = (int)(b->getCost() + 0.5f);
+				conns[connId - 1].open = connData.getConnectionStatus(connId);
+				roadsFound++;
 			}
+			b = b->getNext();
 		}
 	}
 
-	delete[] visited;
-	delete[] queue;
+	bool ok = false;
+	if (roadsFound == nConn) {
+		ok = build(locs, nLoc, conns, nConn);
+	}
+	else {
+		cout << "some roads of the input could not be read" << endl;
+	}
+
+	delete[] locs;
+	delete[] conns;
+	delete[] alreadyTaken;
+	return ok;
+}
+
+int MapManager::getLocationCount() { 
+	return locations.getCount();
+}
+bool MapManager::isValidLocation(int locId)
+{ return locations.isValidLocation(locId);
+}
+const char* MapManager::getLocationName(int locId) { 
+	return locations.getName(locId); 
+}
+int MapManager::getLocationType(int locId){ 
+	return locations.getType(locId); 
+}
+const char* MapManager::getLocationTypeName(int locId) { 
+	return locations.getTypeName(locId);
+}
+bool MapManager::isChargingStation(int locId) { 
+	return locations.isChargingStation(locId);
+}
+int MapManager::getLocationIndex(int locId) { 
+	return locations.getIndex(locId);
+}
+int MapManager::getLocationIdAt(int index){ 
+	return locations.getIdAt(index);
+}
+
+int MapManager::countTotalRoads() { 
+	return roads.getCount(); 
+}
+int MapManager::countOpenRoads() { 
+	return roads.countOpen(); 
+}
+int MapManager::countBlockedRoads() { 
+	return roads.countBlocked(); 
+}
+bool MapManager::isValidConnection(int connId)  {
+	return roads.isValidConnection(connId); 
+}
+int MapManager::getConnectionIdAt(int index){ return roads.getIdAt(index); 
+}
+int MapManager::getRoadFrom(int connId) { 
+	return roads.getFrom(connId); 
+}
+int MapManager::getRoadTo(int connId){
+	return roads.getTo(connId); 
+}
+int MapManager::getRoadCost(int connId) 
+{ return roads.getCost(connId); 
+}
+bool MapManager::isRoadOpen(int connId){ 
+	return roads.isOpen(connId); 
+}
+
+int MapManager::roadExists(int locA, int locB, bool onlyOpen) {
+	return roads.roadExists(locA, locB, onlyOpen);
+}
+
+int MapManager::getNeighbours(int locId, int* out, int maxSize, bool onlyOpen) const {
+	return roads.getNeighbours(locId, out, maxSize, onlyOpen);
+}
+
+int MapManager::blockRoad(int connId) { 
+	return roads.blockRoad(connId); 
+}
+int MapManager::unblockRoad(int connId) {
+	return roads.unblockRoad(connId); 
+}
+
+bool MapManager::isStationAvailable(int locId){
+	return stations.isStationAvailable(locId); 
+}
+int MapManager::stationDown(int locId) {
+	return stations.stationDown(locId); 
+}
+int MapManager::stationUp(int locId) {
+	return stations.stationUp(locId); 
+}
+
+bool MapManager::isReachable(int srcId, int dstId) {
+	if (!built) return false;
+	int src = locations.getIndex(srcId);
+	int dst = locations.getIndex(dstId);
+	if (src < 0 || dst < 0) return false;
+
+	return reach.isReachable(src, dst);
+}
+
+bool MapManager::findShortestPath(int srcId, int dstId, int* pathOut, int maxSize,
+	int& pathLength, int& totalCost) {
+
+	pathLength = 0;
+	totalCost = -1;
+	if (!built || pathOut == nullptr || maxSize <= 0) return false;
+
+	int src = locations.getIndex(srcId);
+	int dst = locations.getIndex(dstId);
+	if (src < 0 || dst < 0) return false;
+
+	int n = locations.getCount();
+	int* indexPath = new int[n];
+
+	int len = 0;
+	int cost = -1;
+	bool found = finder.findShortestPath(src, dst, indexPath, n, len, cost);
+
+	if (found && len <= maxSize) {
+		for (int i = 0; i < len; i++) {
+			pathOut[i] = locations.getIdAt(indexPath[i]);
+		}
+		pathLength = len;
+		totalCost = cost;
+	}
+	else {
+		found = false;
+	}
+
+	delete[] indexPath;
 	return found;
 }
 
-// blocks a road
-int MapManager::blockRoad(int connId) {
-	if (!isValidConnection(connId) || head == nullptr) return 1;
-	if (!roadOpen[connId]) return 2;
-	roadOpen[connId] = 0;
-	return 0;
+bool MapManager::findAlternativePath(int currentId, int dstId, int* pathOut, int maxSize,
+	int& pathLength, int& totalCost) {
+	return findShortestPath(currentId, dstId, pathOut, maxSize, pathLength, totalCost);
 }
 
-// restores a road
-int MapManager::unblockRoad(int connId) {
-	if (!isValidConnection(connId) || head == nullptr) return 1;
-	if (roadOpen[connId]) return 2;
-	roadOpen[connId] = 1;
-	return 0;
-}
-
-// station goes down
-int MapManager::stationDown(int locId) {
-	if (!isValidLocation(locId) || head == nullptr) return 1;
-	if (!isChargingStation(locId)) return 3;
-	if (!stationAvail[locId]) return 2;
-	stationAvail[locId] = 0;
-	return 0;
-}
-
-// station comes up
-int MapManager::stationUp(int locId) {
-	if (!isValidLocation(locId) || head == nullptr) return 1;
-	if (!isChargingStation(locId)) return 3;
-	if (stationAvail[locId]) return 2;
-	stationAvail[locId] = 1;
-	return 0;
-}
-
-// checks station status
-bool MapManager::isStationAvailable(int locId) const {
-	if (!isValidLocation(locId) || !isChargingStation(locId) || head == nullptr) return 0;
-	return stationAvail[locId];
-}
-
-// location total
-int MapManager::getLocationCount() const {
-	return locationCount;
-}
-
-// connection total
-int MapManager::getConnectionCount() const {
-	return connectionCount;
-}
-
-// counts open roads
-int MapManager::countOpenRoads() const {
-	if (head == nullptr) return 0;
-	int open = 0;
-	for (int i = 1; i <= connectionCount; i++) {
-		if (roadOpen[i]) open++;
+bool MapManager::idsToIndexes(const int* ids, int length, int* indexes) const {
+	for (int i = 0; i < length; i++) {
+		indexes[i] = locations.getIndex(ids[i]);
+		if (indexes[i] < 0) return false;
 	}
-	return open;
+	return true;
 }
 
-// counts blocked roads
-int MapManager::countBlockedRoads() const {
-	if (head == nullptr) return 0;
-	return connectionCount - countOpenRoads();
+int MapManager::computePathCost(const int* pathIds, int length) {
+	if (!built || pathIds == nullptr || length <= 0) return -1;
+
+	int* indexPath = new int[length];
+	int cost = -1;
+	if (idsToIndexes(pathIds, length, indexPath)) {
+		cost = validator.computePathCost(indexPath, length);
+	}
+	delete[] indexPath;
+	return cost;
 }
 
-// prints city map
-void MapManager::printMap() const {
-	cout << "========== CITY MAP ==========" << endl << endl;
-	cout << "Locations: " << locationCount << endl;
-	cout << "Connections: " << connectionCount << endl << endl;
-	cout << "OPEN ROADS: " << countOpenRoads() << endl;
-	cout << "BLOCKED ROADS: " << countBlockedRoads() << endl << endl;
+bool MapManager::isPathValid(const int* pathIds, int length) {
+	return computePathCost(pathIds, length) >= 0;
+}
 
-	cout << "Charging Stations:" << endl;
-	for (int i = 1; i <= locationCount; i++) {
-		if (isChargingStation(i)) {
-			cout << "Location " << i << " - "
-				<< (stationAvail[i] ? "AVAILABLE" : "UNAVAILABLE") << endl;
+bool MapManager::findNearestAvailableCharger(int srcId, int& stationId, int& cost) {
+	stationId = -1;
+	cost = -1;
+	if (!built) 
+		return false;
+
+	int src = locations.getIndex(srcId);
+	if (src < 0) 
+		return false;
+
+	finder.runDijkstra(src, -1);
+
+	int best = -1;
+	for (int i = 0; i < locations.getCount(); i++) {
+		if (locations.getTypeAtIndex(i) != locCharging)
+			continue;
+		if (!stations.isStationAvailableAtIndex(i)) 
+			continue;
+		if (finder.getDistance(i) >= distinf)
+			continue;
+		if (best == -1 || finder.getDistance(i) < finder.getDistance(best)) {
+			best = i;
 		}
 	}
-	cout << endl << "==============================" << endl;
+
+	if (best == -1) return false;
+	stationId = locations.getIdAt(best);
+	cost = finder.getDistance(best);
+	return true;
 }
 
-// prints one connection
-void MapManager::printConnection(int connId) const {
-	if (!isValidConnection(connId) || head == nullptr) {
-		cout << "Connection " << connId << " does not exist" << endl;
+void MapManager::printMap() const {
+	if (!built) {
+		cout << "Map not built." << endl;
 		return;
 	}
-	cout << "Connection " << connId << ":" << endl;
-	cout << "From: " << edgeFrom[connId] << endl;
-	cout << "To: " << edgeTo[connId] << endl;
-	cout << "Cost: " << edgeCost[connId] << endl;
-	cout << "Status: " << (roadOpen[connId] ? "OPEN" : "BLOCKED") << endl;
+
+	cout << "========== MAP ==========" << endl;
+	cout << "Locations: " << locations.getCount() << endl;
+	cout << "Roads: " << roads.getCount() << " (" << roads.countOpen() << " open, "
+		<< roads.countBlocked() << " blocked)" << endl << endl;
+
+	for (int i = 0; i < locations.getCount(); i++) {
+		int id = locations.getIdAt(i);
+		cout << "[" << id << "] " << locations.getName(id) << " (" << locations.getTypeName(id) << ")";
+		if (locations.getTypeAtIndex(i) == locCharging) {
+			cout << (stations.isStationAvailableAtIndex(i) ? "  UP" : "  DOWN");
+		}
+		cout << endl;
+
+		for (int e = graph.getFirstEntry(i); e != -1; e = graph.getNextEntry(e)) {
+			int road = graph.getEntryConn(e);
+			cout << "    -> " << locations.getIdAt(graph.getEntryTo(e))
+				<< "  (road " << roads.getIdAt(road)
+				<< ", cost " << graph.getEdgeCost(road)
+				<< ", " << (graph.isEdgeOpen(road) ? "OPEN" : "BLOCKED") << ")" << endl;
+		}
+	}
 }
