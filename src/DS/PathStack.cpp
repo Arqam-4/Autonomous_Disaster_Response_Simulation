@@ -3,6 +3,10 @@
 using namespace std;
 
 void PathStack::stackInsert(int locId) {
+    stackInsert(locId, -1, 0);
+}
+
+void PathStack::stackInsert(int locId, int connId, int cost) {
 
     // array is full
     if (top == capacity - 1) {
@@ -13,6 +17,22 @@ void PathStack::stackInsert(int locId) {
     // normal case
     top++;
     arr[top] = locId;
+    connArr[top] = connId;
+    costArr[top] = cost;
+}
+
+int PathStack::getTopConnection() {
+    if (top == -1) {
+        return -1;
+    }
+    return connArr[top];
+}
+
+int PathStack::getTopCost() {
+    if (top == -1) {
+        return 0;
+    }
+    return costArr[top];
 }
 
 int PathStack::peek() {

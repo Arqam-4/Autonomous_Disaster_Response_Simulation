@@ -3,7 +3,7 @@
 Graph::Graph() {
 	numNodes = 0;
 	numEdges = 0;
-	nextfreeEntry = 0;
+	nextFreeEntry = 0;
 	head = 0;
 	nextEntry = 0;
 	entryTo = 0;

@@ -1,21 +1,30 @@
-
-#include"./File_I/InputData.h"
+#include "File_I/InputData.h"
+#include "SIMULATION/Simulation.h"
 
 using namespace std;
 
-int main() {
+int main(int argc, char** argv) {
+    string path = "C:\\Users\\kDolphin\\Downloads\\Autonomous_Disaster_Response_Simulation\\data\\scenario_provided.txt";
+    string logPath = "C:\\Users\\kDolphin\\Downloads\\Autonomous_Disaster_Response_Simulation\\Output\\test.csv";
 
-	string path = "D:/PROGRAMMING/PROJECTS/DS_PROJ/Autonomous_Disaster_Response_Simulation/data/scenario_provided.txt";
+    if (argc > 1) {
+        path = argv[1];
+    }
+    if (argc > 2) {
+        logPath = argv[2];
+    }
 
-	InputData Input(path);
+    InputData input(path);
 
-	if (Input.check) {
-		cout << "File Read Successfully!"<<endl;
-	}
-	else
-	cout << "Terminanted" << endl;
+    if (!input.check) {
+        cout << "Terminated" << endl;
+        return 1;
+    }
 
+    Simulation sim(input, logPath);
+    sim.setShowOnScreen(true);
+    sim.run();
+    sim.showFinalStats();
 
-	return 0;
-
+    return 0;
 }

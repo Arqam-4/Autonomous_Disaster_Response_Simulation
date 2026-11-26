@@ -5,12 +5,12 @@ Dispatcher::Dispatcher(RobotData& robotData, RequestData& requestData, Environme
     batteryPerCost = params.getBatteryPerCostUnit();
     batteryPerWork = params.getBatteryPerWorkStep();
 
-    robotFinders = new Pathfinder*[robotCount + 1];
+    robotFinders = new PathFinder*[robotCount + 1];
     for (int i = 0; i <= robotCount; i++) {
-        robotFinders[i] = new Pathfinder(env);
+        robotFinders[i] = new PathFinder(env);
     }
 
-    chargerFinder = new Pathfinder(env);
+    chargerFinder = new PathFinder(env);
 }
 
 Dispatcher::~Dispatcher() {
@@ -28,7 +28,7 @@ bool Dispatcher::canServe(int robotId, string category) const {
     return capability == category || capability == "GENERAL";
 }
 
-Pathfinder& Dispatcher::getFinder(int robotId) {
+PathFinder& Dispatcher::getFinder(int robotId) {
     return *robotFinders[robotId];
 }
 
@@ -80,7 +80,7 @@ int Dispatcher::chooseRobot(int requestId) {
     int duration = requestArray[requestId].getDuration();
 
     int bestRobot = -1;
-    int bestDistance = NO_PATH;
+    int bestDistance = distinf;
 
     for (int id = 1; id <= robotCount; id++) {
         if (robotArray[id].getState() != "AVAILABLE") {

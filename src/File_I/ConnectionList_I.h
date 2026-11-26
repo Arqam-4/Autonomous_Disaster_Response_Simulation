@@ -18,6 +18,11 @@ public:
 
 	ConnectionBlock(int Nid, int Cid, float cost) : neighbourId(Nid), connectionId(Cid), cost(cost), next(nullptr) {}
 
+	int getNeighbourId() const { return neighbourId; }
+	int getConnectionId() const { return connectionId; }
+	float getCost() const { return cost; }
+	ConnectionBlock* getNext() const { return next; }
+
 	friend class ConnectionList;
 
 	friend class ConnectionData;
@@ -43,6 +48,7 @@ public:
 	void addNeighbour(int Nid, int Cid, float cost);
 
 	int getNeignbourCount();
+	ConnectionBlock* getHead() const { return CL_head; }
 
 	// destructor
 	~ConnectionList() {

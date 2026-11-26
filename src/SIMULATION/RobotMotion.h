@@ -6,7 +6,7 @@
 #include "File_I/requestsData_I.h"
 #include "File_I/parameterData_I.h"
 #include "ENVIRONMENT/Environment.h"
-#include "ENVIRONMENT/PathStack.h"
+#include "DS/PathStack.h"
 #include "Dispatcher.h"
 #include "RequestQueue.h"
 #include "StateManager.h"

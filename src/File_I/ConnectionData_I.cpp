@@ -7,6 +7,14 @@ bool ConnectionData::getConnectionStatus(int index) {
 	return ConnectionStatus[index];
 }
 
+void ConnectionData::setConnectionStatus(int index, bool isOpen) {
+	ConnectionStatus[index] = isOpen;
+}
+
+ConnectionList& ConnectionData::getList(int locationId) {
+	return ConnectionGraph[locationId];
+}
+
 int ConnectionData::getConnectionCapacity() {
 	return connectionCapacity;
 }

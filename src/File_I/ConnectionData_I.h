@@ -28,6 +28,8 @@ public:
 	bool Load(string filePath, LocationData& LOC);
 
 	bool getConnectionStatus(int index);
+	void setConnectionStatus(int index, bool isOpen);
+	ConnectionList& getList(int locationId);
 
 	int getGraphNodeCount();
 

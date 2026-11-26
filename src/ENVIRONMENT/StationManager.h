@@ -17,10 +17,10 @@ public:
 	void clear();
 	bool build(LocationManager* l);
 
-	bool isStationAvailable(int locId);
-	bool isStationAvailableAtIndex(int index);
+	bool isStationAvailable(int locId) const;
+	bool isStationAvailableAtIndex(int index) const;
 	int stationDown(int locId);
 	int stationUp(int locId);
-	int countAvailableStations();
+	int countAvailableStations() const;
 
 };

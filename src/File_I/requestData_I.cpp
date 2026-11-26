@@ -105,8 +105,6 @@ bool RequestData::Load(string filePath, LocationData& LOC) {
 
 	// local counter of the records really read
 	int count = 0;
-	// id of the prev record
-	int oldId = 0;
 
 	// we will exit loop the moment we will hit next section
 	while (1) {
@@ -172,12 +170,15 @@ bool RequestData::Load(string filePath, LocationData& LOC) {
 			return 0;
 		}
 
-		// check that the id is +1 of the prev id, use a oldid var to store prev id
-		if (tempId != oldId + 1) {
-			cout << "Request ids are not continuous" << endl;
+		// id must be from 1 to the count, and each id can be used only once
+		if (tempId < 1 || tempId > requestCapacity) {
+			cout << "Request id is out of range" << endl;
 			return 0;
 		}
-		oldId = tempId;
+		if (arr[tempId].getId() != 0) {
+			cout << "Request id is repeated" << endl;
+			return 0;
+		}
 
 		// check if request loc exisits
 		if (tempLoc <= 0 || tempLoc > LOC.getCount()) {

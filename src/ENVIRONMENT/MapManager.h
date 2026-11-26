@@ -9,8 +9,8 @@
 #include "Reachability.h"
 #include "PathValidator.h"
 
-#include "LocationData_I.h"
-#include "ConnectionData_I.h"
+#include "File_I/LocationData_I.h"
+#include "File_I/ConnectionData_I.h"
 
 class MapManager {
 private:
@@ -25,7 +25,7 @@ private:
 
 	bool built;
 
-	bool idsToIndexes(const int* ids, int length, int* indexes);
+	bool idsToIndexes(const int* ids, int length, int* indexes) const;
 
 public:
 	MapManager();
@@ -60,7 +60,7 @@ public:
 
 	int roadExists(int locA, int locB, bool onlyOpen = false);
 
-	int getNeighbours(int locId, int* out, int maxSize, bool onlyOpen);
+	int getNeighbours(int locId, int* out, int maxSize, bool onlyOpen) const;
 
 	int blockRoad(int connId);
 	int unblockRoad(int connId);
@@ -82,5 +82,5 @@ public:
 
 	bool findNearestAvailableCharger(int srcId, int& stationId, int& cost);
 
-	void printMap();
+	void printMap() const;
 };

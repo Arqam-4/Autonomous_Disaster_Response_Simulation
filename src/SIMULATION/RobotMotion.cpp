@@ -36,7 +36,7 @@ RobotMotion::~RobotMotion() {
 }
 
 void RobotMotion::clearTrip(int robotId) {
-    paths[robotId]->clear();
+    paths[robotId]->stackClean();
     workLeft[robotId] = 0;
     chargerTarget[robotId] = -1;
     waitingLogged[robotId] = false;
@@ -69,7 +69,7 @@ bool RobotMotion::startRequestTrip(int robotId, int requestId, int step) {
     }
 
     int location = requestArray[requestId].getLocation();
-    Pathfinder& finder = dispatcher.getFinder(robotId);
+    PathFinder& finder = dispatcher.getFinder(robotId);
     int hops = finder.buildPath(location, *paths[robotId]);
 
     if (hops < 0) {
@@ -153,11 +153,11 @@ void RobotMotion::moveRobot(int robotId, int step) {
         }
 
         int from = robotArray[robotId].getCurrentLocation();
-        int to = path.getTopNode();
+        int to = path.peek();
 
         robotArray[robotId].setCurrentLocation(to);
         robotArray[robotId].setCurrentBattery(battery - batteryNeeded);
-        path.pop();
+        path.stackDelete();
         waitingLogged[robotId] = false;
         hopsLeft--;
 
@@ -216,7 +216,7 @@ bool RobotMotion::handleBlockedRoad(int robotId, int step) {
 
     int blockedRoad = paths[robotId]->getTopConnection();
     int target = requestArray[requestId].getLocation();
-    Pathfinder& finder = dispatcher.getFinder(robotId);
+    PathFinder& finder = dispatcher.getFinder(robotId);
     finder.runFrom(robotArray[robotId].getCurrentLocation());
 
     if (!finder.canReach(target)) {
@@ -251,7 +251,7 @@ bool RobotMotion::handleBlockedRoad(int robotId, int step) {
 bool RobotMotion::replanChargerTrip(int robotId, int step) {
     RobotBlock* robotArray = robots.getRobotData();
 
-    Pathfinder& finder = dispatcher.getFinder(robotId);
+    PathFinder& finder = dispatcher.getFinder(robotId);
     finder.runFrom(robotArray[robotId].getCurrentLocation());
     int station = finder.findNearestCharger();
 
@@ -398,10 +398,10 @@ bool RobotMotion::needsCharging(int robotId) {
     RequestBlock* requestArray = requests.getRequestData();
 
     dispatcher.refreshRobotRoutes(robotId);
-    Pathfinder& finder = dispatcher.getFinder(robotId);
+    PathFinder& finder = dispatcher.getFinder(robotId);
 
     int nearestRequest = -1;
-    int nearestDistance = NO_PATH;
+    int nearestDistance = distinf;
 
     for (int id = 1; id <= requestCount; id++) {
         if (requestArray[id].getState() != "PENDING") {
@@ -433,7 +433,7 @@ bool RobotMotion::needsCharging(int robotId) {
 void RobotMotion::startChargerTrip(int robotId, int step) {
     RobotBlock* robotArray = robots.getRobotData();
 
-    Pathfinder& finder = dispatcher.getFinder(robotId);
+    PathFinder& finder = dispatcher.getFinder(robotId);
     int station = finder.findNearestCharger();
 
     if (station == -1) {

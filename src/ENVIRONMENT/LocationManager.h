@@ -7,9 +7,9 @@
 class LocationManager {
 private:
 	int count;
-	int maxlocid;
-	int* idtoindex;
-	int* id[];
+	int maxLocId;
+	int* idToIndex;
+	int* ids;
 	char* names;
 	int* types;
 
@@ -30,5 +30,4 @@ public:
 	const char* getTypeName(int id) const;
 	bool isChargingStation(int id) const;
 	int getTypeAtIndex(int index) const;
-};
 };

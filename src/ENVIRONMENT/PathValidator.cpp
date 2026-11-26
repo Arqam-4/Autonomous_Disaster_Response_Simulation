@@ -11,7 +11,7 @@ void PathValidator::init(Graph* g) {
 
 // cheapest open road between two nodes, or -1 (invlaid) if there is none
 
-int PathValidator::cheapestOpenEdge(int a, int b){
+int PathValidator::cheapestOpenEdge(int a, int b) const {
 	int best = -1;
 	for (int e = graph->getFirstEntry(a); e != -1; e = graph->getNextEntry(e)) {
 		if (graph->getEntryTo(e) != b) continue;

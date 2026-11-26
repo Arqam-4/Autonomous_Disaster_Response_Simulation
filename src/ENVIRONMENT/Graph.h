@@ -9,7 +9,7 @@ class Graph {
 private:
 	int numNodes;
 	int numEdges;
-	int nextfreeEntry;
+	int nextFreeEntry;
 
 public:
 
