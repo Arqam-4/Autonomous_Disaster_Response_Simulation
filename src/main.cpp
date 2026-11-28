@@ -3,16 +3,9 @@
 
 using namespace std;
 
-int main(int argc, char** argv) {
+int main() {
     string path = "C:\\Users\\kDolphin\\Downloads\\Autonomous_Disaster_Response_Simulation\\data\\scenario_provided.txt";
     string logPath = "C:\\Users\\kDolphin\\Downloads\\Autonomous_Disaster_Response_Simulation\\Output\\test.csv";
-
-    if (argc > 1) {
-        path = argv[1];
-    }
-    if (argc > 2) {
-        logPath = argv[2];
-    }
 
     InputData input(path);
 
