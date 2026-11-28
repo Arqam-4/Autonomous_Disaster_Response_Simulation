@@ -4,8 +4,11 @@
 using namespace std;
 
 int main() {
-    string path = "C:\\Users\\kDolphin\\Downloads\\Autonomous_Disaster_Response_Simulation\\data\\scenario_provided.txt";
-    string logPath = "C:\\Users\\kDolphin\\Downloads\\Autonomous_Disaster_Response_Simulation\\Output\\test.csv";
+    string file = __FILE__;
+    string src = file.substr(0, file.find_last_of("/\\"));
+    string root = src.substr(0, src.find_last_of("/\\"));
+    string path = root + "/data/scenario_provided.txt";
+    string logPath = root + "/Output/test.csv";
 
     InputData input(path);
 
