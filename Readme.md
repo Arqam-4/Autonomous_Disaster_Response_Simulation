@@ -1,6 +1,6 @@
 # Autonomous Disaster Response Simulation
 
-![A run of the simulation: requests are reported, then assigned to robots](docs/images/run-start.png)
+![A run of the simulation: requests are reported, then assigned to robots](Images/run-start.png)
 
 A C++ simulation of rescue robots in a disaster-struck city. Robots travel
 a road network that can be blocked and reopened. They manage battery
@@ -24,7 +24,7 @@ before the first run, or the program prints a warning and runs without a log.
 The run ends with a final statistics block. On the default scenario it
 reports 60 requests completed, none failed and none pending:
 
-![Final statistics of the default scenario](docs/images/final-stats.png)
+![Final statistics of the default scenario](Images/final-stats.png)
 
 ## What is this?
 
@@ -84,7 +84,7 @@ The program runs the simulation to completion, prints a step-by-step log,
 writes the same log to the CSV file, and prints final statistics at the
 end. Each CSV row has the columns `step,category,id,detail`:
 
-![First rows of the CSV log](docs/images/csv-log.png)
+![First rows of the CSV log](Images/csv-log.png)
 
 ## Configuration
 
@@ -120,7 +120,7 @@ Scenario file format, in order: `PARAM`, `LOCATIONS`, `CONNECTIONS`,
 `ROBOTS`, `REQUESTS`, `EVENTS`, then `END`. Lines starting with `#` and
 blank lines are ignored. This is the start of `scenario_provided.txt`:
 
-![The start of the default scenario file](docs/images/scenario-input.png)
+![The start of the default scenario file](Images/scenario-input.png)
 
 ## How it works
 
